@@ -1,8 +1,8 @@
 import type { AdGoal, PlatformFormat } from '@/types';
 
 const STORAGE_KEY = 'reklamai-gemini-key';
-const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+const API_BASE = 'https://generativelanguage.googleapis.com';
+const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
 
 export function getStoredApiKey(): string {
   const stored = localStorage.getItem(STORAGE_KEY);
@@ -119,21 +119,26 @@ export async function generateAdCopyWithGemini(opts: {
   let res: Response | null = null;
   let lastError: Error | null = null;
 
-  for (const model of MODELS) {
-    const attempt = await fetch(
-      `${ENDPOINT}/${model}:generateContent?key=${encodeURIComponent(opts.apiKey.trim())}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      },
-    );
-    if (attempt.ok) {
-      res = attempt;
-      break;
+  // A 404 on the model usually means the key lacks v1beta access; retry on v1.
+  const versions = ['v1beta', 'v1'];
+
+  outer: for (const version of versions) {
+    for (const model of MODELS) {
+      const attempt = await fetch(
+        `${API_BASE}/${version}/models/${model}:generateContent?key=${encodeURIComponent(opts.apiKey.trim())}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        },
+      );
+      if (attempt.ok) {
+        res = attempt;
+        break outer;
+      }
+      lastError = new Error(`Gemini isteği başarısız: ${friendlyStatus(attempt.status)}`);
+      if (attempt.status !== 404) break outer;
     }
-    lastError = new Error(`Gemini isteği başarısız: ${friendlyStatus(attempt.status)}`);
-    if (attempt.status !== 404) break;
   }
 
   if (!res) throw lastError ?? new Error('Gemini isteği başarısız');
