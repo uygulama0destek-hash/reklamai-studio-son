@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { Sparkles, Info, X } from 'lucide-react';
 import { StepIndicator } from '@/components/StepIndicator';
 import { Step1Product, type ProductDetails } from '@/components/Step1Product';
@@ -10,18 +11,21 @@ import { generateCopy, conceptLabel, formatLabelOf } from '@/lib/copyGenerator';
 import { generateAdCopyWithGemini, getStoredApiKey } from '@/lib/gemini';
 import { generateAdImageWithFal, getFalKey } from '@/lib/falai';
 import { composeProductAdImage } from '@/lib/adCompositor';
+import { supabase } from '@/lib/supabase';
 import type { AdResult } from '@/types';
 
 
 interface StudioProps {
+  user: User | null;
   credits: number;
   onCredits: (v: number) => void;
+  onOpenAuth: () => void;
   apiKeyVersion: number;
 }
 
 type Phase = 'form' | 'generating' | 'result';
 
-export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
+export function Studio({ user, credits, onCredits, onOpenAuth, apiKeyVersion }: StudioProps) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [phase, setPhase] = useState<Phase>('form');
   const [image, setImage] = useState<string | null>(null);
@@ -40,20 +44,23 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
   const dismissNotice = () => setDemoNotice(false);
 
   const startGenerating = useCallback(() => {
-    if (credits < 1) {
-      setCreditHint('Krediniz bitti. Sağ üstteki “+” ile ücretsiz kredi ekleyebilirsiniz.');
-      window.setTimeout(() => setCreditHint(null), 4000);
+    if (!user) {
+      onOpenAuth();
+      return;
+    }
+    if (credits <= 0) {
+      setCreditHint('Krediniz kalmadı. Reklam üretmeye devam etmek için lütfen paketinizi yükseltin.');
+      window.setTimeout(() => setCreditHint(null), 5000);
       return;
     }
     setGenError(null);
     setResult(null);
     setPhase('generating');
     setStep(3);
-  }, [credits]);
+  }, [credits, onOpenAuth, user]);
 
   const finishGenerating = useCallback(async () => {
-    if (!image) return;
-    onCredits(credits - 1);
+    if (!image || !user) return;
 
     const geminiKey = getStoredApiKey();
     const falKey = getFalKey();
@@ -126,6 +133,19 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
       return;
     }
 
+    const { error: creditError } = await supabase
+      .from('profiles')
+      .update({ credits: credits - 1 })
+      .eq('id', user.id);
+    if (creditError) {
+      console.error('[ReklamAI] Kredi güncellenemedi:', creditError);
+      setGenError('Reklam oluşturuldu ancak kredi bakiyesi güncellenemedi. Lütfen tekrar deneyin.');
+      setPhase('form');
+      setStep(2);
+      return;
+    }
+    onCredits(credits - 1);
+
     setCopyError(
       copyOutcome.source === 'mock' && copyOutcome.error
         ? `Gemini API Hatası: ${copyOutcome.error} — demo metin gösteriliyor.`
@@ -151,7 +171,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
       formatLabel: formatLabelOf(selection.format),
     });
     setPhase('result');
-  }, [credits, details, image, onCredits, selection]);
+  }, [credits, details, image, onCredits, selection, user]);
 
   const resetAll = () => {
     setImage(null);
