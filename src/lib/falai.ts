@@ -1,7 +1,7 @@
 import { fal } from '@fal-ai/client';
 
 const STORAGE_KEY = 'reklamai-fal-key';
-const ENDPOINT = 'fal-ai/flux/dev/image-to-image';
+const ENDPOINT = 'fal-ai/bria/background/replace';
 
 export function getFalKey(): string {
   const stored = localStorage.getItem(STORAGE_KEY);
@@ -34,7 +34,6 @@ export async function generateAdImageWithFal(opts: {
   apiKey: string;
   imageDataUri: string;
   scenePrompt: string;
-  strength?: number;
 }): Promise<string> {
   fal.config({
     credentials: opts.apiKey,
@@ -44,9 +43,7 @@ export async function generateAdImageWithFal(opts: {
     input: {
       image_url: opts.imageDataUri,
       prompt: opts.scenePrompt,
-      strength: opts.strength ?? 0.75,
       num_images: 1,
-      enable_safety_checker: true,
     },
   });
   const url = (result.data as FalResult | undefined)?.images?.[0]?.url;
