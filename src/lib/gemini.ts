@@ -2,7 +2,8 @@ import type { AdGoal, PlatformFormat } from '@/types';
 
 const STORAGE_KEY = 'reklamai-gemini-key';
 const API_BASE = 'https://generativelanguage.googleapis.com';
-const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+const API_VERSION = 'v1beta';
+const MODELS = ['gemini-3-flash-preview', 'gemini-3.1-pro-preview', 'gemini-2.5-flash'];
 
 export function getStoredApiKey(): string {
   const stored = localStorage.getItem(STORAGE_KEY);
@@ -75,22 +76,6 @@ function parseCopy(json: string): GeneratedCopy {
   };
 }
 
-function friendlyStatus(status: number): string {
-  switch (status) {
-    case 400:
-      return 'istek geçersiz (API anahtarı hatalı olabilir)';
-    case 401:
-    case 403:
-      return 'API anahtarı geçersiz veya yetkisiz';
-    case 404:
-      return 'model bulunamadı';
-    case 429:
-      return 'kota/istek limiti doldu (429)';
-    default:
-      return `durum kodu ${status}`;
-  }
-}
-
 export async function generateAdCopyWithGemini(opts: {
   apiKey: string;
   productName: string;
@@ -119,26 +104,27 @@ export async function generateAdCopyWithGemini(opts: {
   let res: Response | null = null;
   let lastError: Error | null = null;
 
-  // A 404 on the model usually means the key lacks v1beta access; retry on v1.
-  const versions = ['v1beta', 'v1'];
-
-  outer: for (const version of versions) {
-    for (const model of MODELS) {
-      const attempt = await fetch(
-        `${API_BASE}/${version}/models/${model}:generateContent?key=${encodeURIComponent(opts.apiKey.trim())}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body,
-        },
-      );
-      if (attempt.ok) {
-        res = attempt;
-        break outer;
-      }
-      lastError = new Error(`Gemini isteği başarısız: ${friendlyStatus(attempt.status)}`);
-      if (attempt.status !== 404) break outer;
+  for (const model of MODELS) {
+    const attempt = await fetch(
+      `${API_BASE}/${API_VERSION}/models/${model}:generateContent?key=${encodeURIComponent(opts.apiKey.trim())}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      },
+    );
+    if (attempt.ok) {
+      res = attempt;
+      break;
     }
+    let reason = `HTTP ${attempt.status}`;
+    try {
+      const errData: GeminiResponse = await attempt.json();
+      reason = errData?.error?.message || reason;
+    } catch {
+      // keep the status-code reason
+    }
+    lastError = new Error(`${model}: ${reason}`);
   }
 
   if (!res) throw lastError ?? new Error('Gemini isteği başarısız');

@@ -127,7 +127,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
 
     setCopyError(
       copyOutcome.source === 'mock' && copyOutcome.error
-        ? `Gemini metin üretimi başarısız: ${copyOutcome.error} — demo metin gösteriliyor.`
+        ? `Gemini API Hatası: ${copyOutcome.error} — demo metin gösteriliyor.`
         : null,
     );
 
@@ -230,21 +230,21 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
           {phase === 'result' && result && (
             <>
               <StepIndicator current={3} />
-              {copyError && (
-                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 animate-fade-in">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                  <p className="flex-1">{copyError}</p>
-                  <button
-                    type="button"
-                    onClick={() => setCopyError(null)}
-                    className="shrink-0 rounded-md p-0.5 text-amber-500 transition-colors hover:bg-amber-100 hover:text-amber-700"
-                    aria-label="Uyarıyı kapat"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
               <div className="mt-10">
+                {copyError && (
+                  <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 animate-fade-in">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                    <p className="flex-1">{copyError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setCopyError(null)}
+                      className="shrink-0 rounded-md p-0.5 text-amber-500 transition-colors hover:bg-amber-100 hover:text-amber-700"
+                      aria-label="Uyarıyı kapat"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
                 <Step3Result
                   result={result}
                   onRegenerate={startGenerating}
