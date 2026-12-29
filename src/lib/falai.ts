@@ -43,8 +43,8 @@ export async function generateAdImageWithFal(opts: {
     const result = await fal.subscribe(ENDPOINT, {
       input: {
         image_url: opts.imageDataUri,
-        bg_prompt: opts.scenePrompt,
-      } as never,
+        prompt: opts.scenePrompt,
+      },
     });
     const url = (result.data as FalResult | undefined)?.images?.[0]?.url;
     if (!url) throw new Error('Fal.ai görsel döndürmedi');
