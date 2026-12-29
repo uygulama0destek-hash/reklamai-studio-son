@@ -10,7 +10,6 @@ import { generateCopy, conceptLabel, formatLabelOf } from '@/lib/copyGenerator';
 import { generateAdCopyWithGemini, getStoredApiKey } from '@/lib/gemini';
 import { generateAdImageWithFal, getFalKey } from '@/lib/falai';
 import { composeProductAdImage } from '@/lib/adCompositor';
-import { CONCEPT_PROMPTS } from '@/lib/scenes';
 import type { AdResult } from '@/types';
 
 
@@ -96,7 +95,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
             const url = await generateAdImageWithFal({
               apiKey: falKey,
               imageDataUri: image,
-              scenePrompt: `${CONCEPT_PROMPTS[selection.concept] ?? CONCEPT_PROMPTS.minimal}.`,
+              concept: selection.concept,
             });
             return { source: 'fal', url };
           } catch (err) {
