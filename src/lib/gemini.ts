@@ -1,8 +1,8 @@
 import type { AdGoal, PlatformFormat } from '@/types';
 
 const STORAGE_KEY = 'reklamai-gemini-key';
-const ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 export function getStoredApiKey(): string {
   const stored = localStorage.getItem(STORAGE_KEY);
@@ -96,17 +96,31 @@ export async function generateAdCopyWithGemini(opts: {
     .filter(Boolean)
     .join('\n');
 
-  const res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(opts.apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-    }),
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: prompt }] }],
   });
 
-  if (!res.ok) {
-    throw new Error(`Gemini isteği başarısız (${res.status})`);
+  let res: Response | null = null;
+  let lastError: Error | null = null;
+
+  for (const model of MODELS) {
+    const attempt = await fetch(
+      `${ENDPOINT}/${model}:generateContent?key=${encodeURIComponent(opts.apiKey.trim())}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      },
+    );
+    if (attempt.ok) {
+      res = attempt;
+      break;
+    }
+    lastError = new Error(`Gemini isteği başarısız (${attempt.status})`);
+    if (attempt.status !== 404) break;
   }
+
+  if (!res) throw lastError ?? new Error('Gemini isteği başarısız');
 
   const data: GeminiResponse = await res.json();
   if (data.error) {

@@ -88,13 +88,23 @@ function CopyCard({
 export function Step3Result({ result, onRegenerate, onNewAd }: Step3Props) {
   const [downloaded, setDownloaded] = useState(false);
 
-  const download = () => {
-    const link = document.createElement('a');
-    link.href = result.imageUrl;
-    link.download = `reklamai-${result.productName.toLowerCase().replace(/[^a-z0-9]+/gi, '-')}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const download = async () => {
+    try {
+      const res = await fetch(result.imageUrl);
+      if (!res.ok) throw new Error('fetch failed');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = 'reklamai-reklam.png';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch {
+      window.open(result.imageUrl, '_blank', 'noopener,noreferrer');
+    }
     setDownloaded(true);
     window.setTimeout(() => setDownloaded(false), 2000);
   };
@@ -126,7 +136,12 @@ export function Step3Result({ result, onRegenerate, onNewAd }: Step3Props) {
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <button
-            onClick={download}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void download();
+            }}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/30 disabled:cursor-not-allowed disabled:opacity-70"
           >
             {downloaded ? <Check className="h-4 w-4" /> : <Download className="h-4 w-4" />}
