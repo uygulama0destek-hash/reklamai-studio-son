@@ -42,13 +42,27 @@ export async function generateAdImageWithFal(opts: {
   const result = await fal.subscribe(ENDPOINT, {
     input: {
       image_url: opts.imageDataUri,
-      prompt: opts.scenePrompt,
+      bg_prompt: `${opts.scenePrompt}, professional commercial product studio photography, crystal-clear reflections, rich warm rim lighting, deep mahogany cafe table, subtle steam and atmospheric bokeh, shot on an 85mm f/1.8 lens, tack-sharp focus, editorial magazine advertising quality, 8k`,
       num_images: 1,
-    },
+    } as never,
   });
-  const url = (result.data as FalResult | undefined)?.images?.[0]?.url;
-  if (!url) throw new Error('Fal.ai görsel döndürmedi');
-  return url;
+  const replacedImageUrl = (result.data as FalResult | undefined)?.images?.[0]?.url;
+  if (!replacedImageUrl) throw new Error('Fal.ai görsel döndürmedi');
+
+  try {
+    const enhanced = await fal.subscribe('fal-ai/clarity-upscaler', {
+      input: {
+        image_url: replacedImageUrl,
+        prompt: 'sharp commercial product photography, crystal clear glass, vibrant natural lighting, high detail, 8k',
+        resemblance: 0.85,
+        creativity: 0.25,
+      },
+    });
+    return (enhanced.data as FalResult | undefined)?.images?.[0]?.url ?? replacedImageUrl;
+  } catch (err) {
+    console.warn('[ReklamAI] Fal.ai upscaling failed; using replaced image:', err);
+    return replacedImageUrl;
+  }
 }
 
 export async function downloadImageAsPng(url: string, filename: string): Promise<void> {
