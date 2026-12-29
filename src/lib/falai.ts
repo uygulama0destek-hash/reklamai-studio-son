@@ -39,29 +39,20 @@ export async function generateAdImageWithFal(opts: {
     credentials: opts.apiKey,
     suppressLocalCredentialsWarning: true,
   });
-  const result = await fal.subscribe(ENDPOINT, {
-    input: {
-      image_url: opts.imageDataUri,
-      bg_prompt: `${opts.scenePrompt}, professional commercial product studio photography, crystal-clear reflections, rich warm rim lighting, deep mahogany cafe table, subtle steam and atmospheric bokeh, shot on an 85mm f/1.8 lens, tack-sharp focus, editorial magazine advertising quality, 8k`,
-      num_images: 1,
-    } as never,
-  });
-  const replacedImageUrl = (result.data as FalResult | undefined)?.images?.[0]?.url;
-  if (!replacedImageUrl) throw new Error('Fal.ai görsel döndürmedi');
-
   try {
-    const enhanced = await fal.subscribe('fal-ai/clarity-upscaler', {
+    const result = await fal.subscribe(ENDPOINT, {
       input: {
-        image_url: replacedImageUrl,
-        prompt: 'sharp commercial product photography, crystal clear glass, vibrant natural lighting, high detail, 8k',
-        resemblance: 0.85,
-        creativity: 0.25,
-      },
+        image_url: opts.imageDataUri,
+        bg_prompt: opts.scenePrompt,
+      } as never,
     });
-    return (enhanced.data as FalResult | undefined)?.images?.[0]?.url ?? replacedImageUrl;
+    const url = (result.data as FalResult | undefined)?.images?.[0]?.url;
+    if (!url) throw new Error('Fal.ai görsel döndürmedi');
+    return url;
   } catch (err) {
-    console.warn('[ReklamAI] Fal.ai upscaling failed; using replaced image:', err);
-    return replacedImageUrl;
+    const details = err as { body?: unknown; message?: string } | null;
+    console.error('[ReklamAI] Fal.ai background replacement failed:', details?.body || details?.message || err);
+    throw err;
   }
 }
 

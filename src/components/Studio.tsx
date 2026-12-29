@@ -58,12 +58,14 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
 
     const geminiKey = getStoredApiKey();
     const falKey = getFalKey();
-    const usesFal = falKey.length > 0 && image.startsWith('data:');
+    const usesFal = falKey.length > 0;
 
     type CopyOutcome =
       | { source: 'gemini'; headline: string; description: string; hashtags: string[] }
       | { source: 'mock'; error: string | null };
-    type ImageOutcome = { source: 'fal' | 'canvas'; url: string };
+    type ImageOutcome =
+      | { source: 'fal' | 'canvas'; url: string }
+      | { source: 'error'; message: string };
 
     const [copyOutcome, imageOutcome] = await Promise.all([
       (async (): Promise<CopyOutcome> => {
@@ -98,8 +100,10 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
             });
             return { source: 'fal', url };
           } catch (err) {
-            console.error('[ReklamAI] Fal.ai görsel üretimi başarısız:', err);
-            // Fall through to the client-side compositor (AI cutout + scene).
+            const details = err as { body?: unknown; message?: string } | null;
+            const rawMessage = details?.body || details?.message || err;
+            const message = typeof rawMessage === 'string' ? rawMessage : JSON.stringify(rawMessage);
+            return { source: 'error', message: message || 'Bilinmeyen Fal.ai hatası' };
           }
         }
         try {
@@ -116,13 +120,11 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
       })(),
     ]);
 
-    const warnings: string[] = [];
-    if (usesFal && imageOutcome.source !== 'fal') {
-      warnings.push('Fal.ai başarısız oldu, görsel yapay zeka kesme + stüdyo kompozitörü ile hazırlandı.');
-    }
-    if (warnings.length > 0) {
-      setGenError(warnings.join(' '));
-      window.setTimeout(() => setGenError(null), 6000);
+    if (imageOutcome.source === 'error') {
+      setGenError(`Fal.ai görsel üretim hatası: ${imageOutcome.message}`);
+      setPhase('form');
+      setStep(2);
+      return;
     }
 
     setCopyError(
