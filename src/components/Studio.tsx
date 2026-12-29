@@ -29,6 +29,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
   const [details, setDetails] = useState<ProductDetails>({ name: '', audience: '', goal: 'satis' });
   const [selection, setSelection] = useState<Step2Selection>({ concept: 'minimal', format: 'post' });
   const [result, setResult] = useState<AdResult | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [creditHint, setCreditHint] = useState<string | null>(null);
   const [demoNotice, setDemoNotice] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
@@ -61,7 +62,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
 
     type CopyOutcome =
       | { source: 'gemini'; headline: string; description: string; hashtags: string[] }
-      | { source: 'mock' };
+      | { source: 'mock'; error: string | null };
     type ImageOutcome = { source: 'fal' | 'canvas'; url: string };
 
     const [copyOutcome, imageOutcome] = await Promise.all([
@@ -79,10 +80,13 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
             return { source: 'gemini', ...copy };
           } catch (err) {
             console.error('[ReklamAI] Gemini metin üretimi başarısız:', err);
-            return { source: 'mock' };
+            return {
+              source: 'mock',
+              error: err instanceof Error ? err.message : 'Bilinmeyen Gemini hatası',
+            };
           }
         }
-        return { source: 'mock' };
+        return { source: 'mock', error: null };
       })(),
       (async (): Promise<ImageOutcome> => {
         if (usesFal) {
@@ -113,9 +117,6 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
     ]);
 
     const warnings: string[] = [];
-    if (geminiKey && copyOutcome.source === 'mock') {
-      warnings.push('Gemini bağlantısı başarısız oldu, demo metin kullanılıyor.');
-    }
     if (usesFal && imageOutcome.source !== 'fal') {
       warnings.push('Fal.ai başarısız oldu, görsel yapay zeka kesme + stüdyo kompozitörü ile hazırlandı.');
     }
@@ -123,6 +124,12 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
       setGenError(warnings.join(' '));
       window.setTimeout(() => setGenError(null), 6000);
     }
+
+    setCopyError(
+      copyOutcome.source === 'mock' && copyOutcome.error
+        ? `Gemini metin üretimi başarısız: ${copyOutcome.error} — demo metin gösteriliyor.`
+        : null,
+    );
 
     const copy =
       copyOutcome.source === 'gemini'
@@ -150,6 +157,7 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
     setDetails({ name: '', audience: '', goal: 'satis' });
     setSelection({ concept: 'minimal', format: 'post' });
     setResult(null);
+    setCopyError(null);
     setStep(1);
     setPhase('form');
   };
@@ -222,6 +230,20 @@ export function Studio({ credits, onCredits, apiKeyVersion }: StudioProps) {
           {phase === 'result' && result && (
             <>
               <StepIndicator current={3} />
+              {copyError && (
+                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 animate-fade-in">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <p className="flex-1">{copyError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setCopyError(null)}
+                    className="shrink-0 rounded-md p-0.5 text-amber-500 transition-colors hover:bg-amber-100 hover:text-amber-700"
+                    aria-label="Uyarıyı kapat"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
               <div className="mt-10">
                 <Step3Result
                   result={result}

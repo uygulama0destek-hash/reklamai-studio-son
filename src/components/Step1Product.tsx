@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ImagePlus, Wand2, X } from 'lucide-react';
+import { ImagePlus, Wand2, X, Camera } from 'lucide-react';
 import { SAMPLE_SCENARIOS, GOAL_LABELS } from '@/lib/mockData';
 import type { AdGoal } from '@/types';
 
@@ -23,6 +23,7 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const readFile = useCallback(
     (file: File) => {
@@ -56,9 +57,23 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
       <div>
         <input
           ref={inputRef}
+          id="product-file-input"
           type="file"
           accept="image/*"
-          className="hidden"
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) readFile(f);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={cameraInputRef}
+          id="product-camera-input"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0];
             if (f) readFile(f);
@@ -84,9 +99,7 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
+          <div
             onDragOver={(e) => {
               e.preventDefault();
               setDragOver(true);
@@ -98,20 +111,51 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
               const f = e.dataTransfer.files?.[0];
               if (f) readFile(f);
             }}
-            className={`flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed transition-all duration-200 ${
+            className={`flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed p-4 text-center transition-all duration-200 ${
               dragOver
                 ? 'border-indigo-500 bg-indigo-50 scale-[1.01]'
                 : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-indigo-50/50'
             }`}
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/25">
-              <ImagePlus className="h-7 w-7 text-white" />
-            </span>
-            <span className="text-sm font-semibold text-slate-700">
-              Ürün görselini buraya sürükleyip bırak
-            </span>
-            <span className="text-xs text-slate-500">veya tıklayarak seç — PNG, JPG (maks. 8 MB)</span>
-          </button>
+            <label
+              htmlFor="product-file-input"
+              className="flex cursor-pointer flex-col items-center gap-3"
+            >
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/25">
+                <ImagePlus className="h-7 w-7 text-white" />
+              </span>
+              <span className="text-sm font-semibold text-slate-700">
+                Ürün görselini buraya sürükleyip bırak
+              </span>
+              <span className="text-xs text-slate-500">veya tıklayarak seç — PNG, JPG (maks. 8 MB)</span>
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  inputRef.current?.click();
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 transition-all hover:bg-indigo-700"
+              >
+                <ImagePlus className="h-4 w-4" />
+                Galeriden Seç
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  cameraInputRef.current?.click();
+                }}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 transition-all hover:border-indigo-400 hover:bg-indigo-50"
+              >
+                <Camera className="h-4 w-4" />
+                Fotoğraf Çek
+              </button>
+            </div>
+          </div>
         )}
 
         {error && (

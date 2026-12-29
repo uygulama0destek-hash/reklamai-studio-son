@@ -75,6 +75,22 @@ function parseCopy(json: string): GeneratedCopy {
   };
 }
 
+function friendlyStatus(status: number): string {
+  switch (status) {
+    case 400:
+      return 'istek geçersiz (API anahtarı hatalı olabilir)';
+    case 401:
+    case 403:
+      return 'API anahtarı geçersiz veya yetkisiz';
+    case 404:
+      return 'model bulunamadı';
+    case 429:
+      return 'kota/istek limiti doldu (429)';
+    default:
+      return `durum kodu ${status}`;
+  }
+}
+
 export async function generateAdCopyWithGemini(opts: {
   apiKey: string;
   productName: string;
@@ -116,7 +132,7 @@ export async function generateAdCopyWithGemini(opts: {
       res = attempt;
       break;
     }
-    lastError = new Error(`Gemini isteği başarısız (${attempt.status})`);
+    lastError = new Error(`Gemini isteği başarısız: ${friendlyStatus(attempt.status)}`);
     if (attempt.status !== 404) break;
   }
 
