@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, Share2, X } from 'lucide-react';
 
-const SHARE_URL = 'https://reklamai-studio-son-g56n.vercel.app?v=6';
+const SHARE_URL = 'https://reklamai-studio-son-g56n.vercel.app?v=7';
 const INVITE_TEXT = `Ürün fotoğrafından saniyeler içinde stüdyo kalitesinde reklam görseli ve Türkçe metin üret! İlk 3 reklam ücretsiz: ${SHARE_URL}`;
 const PLATFORMS = [
   { name: 'WhatsApp', detail: 'Mesaj olarak yapıştırıp paylaş' },
