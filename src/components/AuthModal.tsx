@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LockKeyhole, Mail, X } from 'lucide-react';
+import { LegalModal, type LegalDocument } from '@/components/LegalModal';
 import { supabase } from '@/lib/supabase';
 
 interface AuthModalProps {
@@ -14,6 +15,9 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [processingConsent, setProcessingConsent] = useState(false);
+  const [legalDocument, setLegalDocument] = useState<LegalDocument | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -28,6 +32,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (mode === 'signup' && (!termsAccepted || !processingConsent)) {
+      setError('Kayıt olmak için Kullanım Koşulları ve KVKK metnini kabul etmeli, görsellerin işlenmesi için açık rıza vermelisiniz.');
+      return;
+    }
     setError(null);
     setNotice(null);
     setBusy(true);
@@ -52,9 +60,10 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm animate-fade-in"
-      onClick={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -115,6 +124,23 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             />
           </div>
 
+          {mode === 'signup' && (
+            <div className="space-y-3 rounded-xl bg-slate-50 p-3.5">
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-slate-700">
+                <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" />
+                <span>
+                  <button type="button" onClick={() => setLegalDocument('terms')} className="font-semibold text-indigo-600 underline underline-offset-2">Kullanım Koşulları</button>
+                  {' ve '}
+                  <button type="button" onClick={() => setLegalDocument('kvkk')} className="font-semibold text-indigo-600 underline underline-offset-2">KVKK Aydınlatma Metni</button>
+                  {'’ni okudum, kabul ediyorum.'}
+                </span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-slate-700">
+                <input type="checkbox" checked={processingConsent} onChange={(event) => setProcessingConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-indigo-600" />
+                <span>Görsellerimin yapay zeka ile işlenmesi ve kütüphanemde saklanması için bulut sunuculara aktarılmasına açık rıza veriyorum.</span>
+              </label>
+            </div>
+          )}
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-700">{error}</p>}
           {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-700">{notice}</p>}
 
@@ -133,6 +159,8 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             type="button"
             onClick={() => {
               setMode(mode === 'login' ? 'signup' : 'login');
+              setTermsAccepted(false);
+              setProcessingConsent(false);
               setError(null);
               setNotice(null);
             }}
@@ -143,5 +171,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         </p>
       </div>
     </div>
+    <LegalModal open={legalDocument !== null} document={legalDocument ?? 'kvkk'} onClose={() => setLegalDocument(null)} />
+    </>
   );
 }
