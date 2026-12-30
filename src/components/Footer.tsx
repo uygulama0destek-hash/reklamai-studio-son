@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { LegalModal, type LegalDocument } from '@/components/LegalModal';
+import { ShareButton } from '@/components/ShareButton';
 
 const YEAR = new Date().getFullYear();
 
@@ -20,6 +21,7 @@ export function Footer() {
               <a href="#nasil-calisir" className="transition-colors hover:text-indigo-600">Nasıl Çalışır?</a>
               <a href="#fiyatlandirma" className="transition-colors hover:text-indigo-600">Fiyatlandırma</a>
               <a href="#studio" className="transition-colors hover:text-indigo-600">Stüdyo</a>
+              <ShareButton />
               <button type="button" onClick={() => setLegalDocument('kvkk')} className="transition-colors hover:text-indigo-600">KVKK Aydınlatma Metni</button>
               <button type="button" onClick={() => setLegalDocument('privacy')} className="transition-colors hover:text-indigo-600">Gizlilik Politikası</button>
               <button type="button" onClick={() => setLegalDocument('terms')} className="transition-colors hover:text-indigo-600">Kullanım Koşulları</button>
