@@ -16,10 +16,13 @@ export function InstallAppBanner() {
   const installEventRef = useRef<InstallChoiceEvent | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [standalone, setStandalone] = useState(false);
+  const [inAppBrowser, setInAppBrowser] = useState(false);
+  const [tipDismissed, setTipDismissed] = useState(false);
 
   useEffect(() => {
     const displayMode = window.matchMedia('(display-mode: standalone)');
     const updateStandalone = () => setStandalone(displayMode.matches);
+    setInAppBrowser(/Instagram|FBAN|FBAV/i.test(navigator.userAgent));
     updateStandalone();
     displayMode.addEventListener('change', updateStandalone);
 
@@ -57,10 +60,18 @@ export function InstallAppBanner() {
     };
   }, []);
 
-  if (!guideOpen || standalone) return null;
+  if (standalone) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setGuideOpen(false)} role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
+    <>
+      {inAppBrowser && !tipDismissed && (
+        <aside className="fixed inset-x-3 top-20 z-[60] mx-auto flex max-w-2xl items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/95 px-4 py-3 text-sm text-amber-950 shadow-lg backdrop-blur-sm">
+          <p className="flex-1 leading-relaxed">En iyi deneyim ve uygulamayı telefonunuza yüklemek için sağ üstteki menüden 'Tarayıcıda Aç' seçeneğine dokunun.</p>
+          <button type="button" onClick={() => setTipDismissed(true)} className="shrink-0 rounded-lg p-1 text-amber-800 hover:bg-amber-100" aria-label="Bilgilendirmeyi kapat"><X className="h-4 w-4" /></button>
+        </aside>
+      )}
+      {guideOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setGuideOpen(false)} role="dialog" aria-modal="true" aria-labelledby="install-guide-title">
       <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -84,7 +95,9 @@ export function InstallAppBanner() {
           </section>
         </div>
         <button type="button" onClick={() => setGuideOpen(false)} className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800">Anladım</button>
-      </div>
-    </div>
+        </div>
+        </div>
+      )}
+    </>
   );
 }
