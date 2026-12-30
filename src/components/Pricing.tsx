@@ -40,7 +40,7 @@ const PLANS = [
       'Sınırsız reklam metni varyasyonu',
       'E-posta desteği',
     ],
-    cta: 'KOBİ Paketini Seç',
+    cta: 'Paketi Seç',
     highlight: true,
   },
   {
@@ -59,7 +59,7 @@ const PLANS = [
       'API erişimi',
       '7/24 özel destek hattı',
     ],
-    cta: 'İletişime Geç',
+    cta: 'Paketi Seç',
     highlight: false,
   },
 ];

@@ -16,7 +16,13 @@ interface BankSettings {
   iban: string;
 }
 
+const PAYMENT_PACKAGES = [
+  { name: 'KOBİ', price: 790, credits: 50 },
+  { name: 'Kurumsal', price: 2490, credits: 200 },
+];
+
 export function IbanPaymentModal({ open, user, packageInfo, onClose }: IbanPaymentModalProps) {
+  const [selectedPackage, setSelectedPackage] = useState(packageInfo);
   const [settings, setSettings] = useState<BankSettings | null>(null);
   const [senderName, setSenderName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,6 +30,10 @@ export function IbanPaymentModal({ open, user, packageInfo, onClose }: IbanPayme
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setSelectedPackage(packageInfo);
+  }, [open, packageInfo]);
 
   useEffect(() => {
     if (!open) return;
@@ -73,9 +83,9 @@ export function IbanPaymentModal({ open, user, packageInfo, onClose }: IbanPayme
     setNotice(null);
     const { error: insertError } = await supabase.from('payment_requests').insert({
       user_id: user.id,
-      package_name: packageInfo.name,
-      credits: packageInfo.credits,
-      amount: packageInfo.price,
+      package_name: selectedPackage.name,
+      credits: selectedPackage.credits,
+      amount: selectedPackage.price,
       sender_name: senderName.trim(),
       status: 'pending',
     });
@@ -101,15 +111,32 @@ export function IbanPaymentModal({ open, user, packageInfo, onClose }: IbanPayme
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><CreditCard className="h-5 w-5" /></span>
             <div>
               <h2 id="iban-title" className="text-xl font-bold text-slate-900">Banka Havalesi / EFT</h2>
-              <p className="mt-0.5 text-sm text-slate-500">{packageInfo.name} paketi · {packageInfo.credits} kredi</p>
+              <p className="mt-0.5 text-sm text-slate-500">{selectedPackage.name} paketi · {selectedPackage.credits} kredi</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100" aria-label="Kapat"><X className="h-5 w-5" /></button>
         </div>
 
-        <div className="mt-6 rounded-2xl bg-indigo-50 px-4 py-4">
+        <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+          {PAYMENT_PACKAGES.map((item) => {
+            const active = item.name === selectedPackage.name;
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => { setSelectedPackage(item); setNotice(null); setError(null); }}
+                className={`rounded-xl px-3 py-3 text-left transition ${active ? 'bg-white shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                <span className={`block text-sm font-bold ${active ? 'text-indigo-700' : 'text-slate-700'}`}>{item.name}</span>
+                <span className="mt-0.5 block text-xs">₺{item.price.toLocaleString('tr-TR')} · {item.credits} Kredi</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-indigo-50 px-4 py-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-indigo-500">Ödenecek Tutar</p>
-          <p className="mt-1 text-3xl font-extrabold text-indigo-900">₺{packageInfo.price.toLocaleString('tr-TR')}</p>
+          <p className="mt-1 text-3xl font-extrabold text-indigo-900">₺{selectedPackage.price.toLocaleString('tr-TR')}</p>
         </div>
 
         {loading ? <p className="py-8 text-center text-sm text-slate-500">Banka bilgileri yükleniyor…</p> : settings && (
