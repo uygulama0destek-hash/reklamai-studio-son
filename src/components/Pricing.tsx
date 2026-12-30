@@ -7,11 +7,11 @@ interface PricingProps {
 const PLANS = [
   {
     icon: Sparkles,
-    name: 'Başlangıç',
-    price: 'Ücretsiz',
+    name: 'Başlangıç (Ücretsiz)',
+    price: '₺0',
     period: '',
     credits: '3 Kredi',
-    desc: 'ReklamAI deneyimini risk olmadan keşfedin.',
+    desc: 'Sistemi ücretsiz test etmek isteyen işletmeler için',
     features: [
       '3 ücretsiz reklam üretimi',
       'Tüm konseptlere erişim',
@@ -23,13 +23,13 @@ const PLANS = [
   },
   {
     icon: Rocket,
-    name: 'KOBİ Paketi',
-    price: '₺299',
-    period: '/ay',
-    credits: '50 Reklam',
-    desc: 'Düzenli içerik üreten büyüyen işletmeler için.',
+    name: 'KOBİ',
+    price: '₺790',
+    period: '',
+    credits: '50 Kredi',
+    desc: 'Reklam başı ~₺15,80 — Stüdyo çekiminden %95 daha ekonomik',
     features: [
-      'Ayda 50 reklam üretimi',
+      '50 reklam kredisi',
       'Öncelikli üretim kuyruğu',
       'Marka renkleri ve logo ekleme',
       'Sınırsız reklam metni varyasyonu',
@@ -40,13 +40,13 @@ const PLANS = [
   },
   {
     icon: Crown,
-    name: 'Ajans & Kurumsal',
-    price: '₺899',
-    period: '/ay',
-    credits: 'Sınırsız',
-    desc: 'Çoklu marka ve müşteri yönetimi için ideal.',
+    name: 'Kurumsal',
+    price: '₺2.490',
+    period: '',
+    credits: '200 Kredi',
+    desc: 'Reklam başı ~₺12,45 — Ajans ve geniş ürün katalogları için',
     features: [
-      'Sınırsız reklam üretimi',
+      '200 reklam kredisi',
       'Sınırsız marka profili',
       'Takım üyeleri ve rol yönetimi',
       'API erişimi',
@@ -131,7 +131,7 @@ export function Pricing({ onChooseFree }: PricingProps) {
                 ))}
               </ul>
               <button
-                onClick={plan.name === 'Başlangıç' ? onChooseFree : undefined}
+                onClick={plan.name === 'Başlangıç (Ücretsiz)' ? onChooseFree : undefined}
                 className={`mt-8 w-full rounded-xl py-3 text-sm font-semibold transition-all ${
                   plan.highlight
                     ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/30'

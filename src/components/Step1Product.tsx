@@ -43,6 +43,12 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
     [onImage]
   );
 
+  const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) readFile(file);
+    event.target.value = '';
+  }, [readFile]);
+
   const fillSample = (i = 0) => {
     const s = SAMPLE_SCENARIOS[i % SAMPLE_SCENARIOS.length];
     onImage(s.imageUrl);
@@ -60,12 +66,8 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
           id="product-file-input"
           type="file"
           accept="image/*"
-          className="sr-only"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) readFile(f);
-            e.target.value = '';
-          }}
+          className="hidden"
+          onChange={handleFileChange}
         />
         <input
           ref={cameraInputRef}
@@ -73,12 +75,8 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
           type="file"
           accept="image/*"
           capture="environment"
-          className="sr-only"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) readFile(f);
-            e.target.value = '';
-          }}
+          className="hidden"
+          onChange={handleFileChange}
         />
         {image ? (
           <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
@@ -144,11 +142,7 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
               </button>
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  cameraInputRef.current?.click();
-                }}
+                onClick={() => cameraInputRef.current?.click()}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 transition-all hover:border-indigo-400 hover:bg-indigo-50"
               >
                 <Camera className="h-4 w-4" />
