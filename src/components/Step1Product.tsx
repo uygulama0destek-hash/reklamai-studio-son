@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImagePlus, Wand2, X, Camera } from 'lucide-react';
 import { SAMPLE_SCENARIOS, GOAL_LABELS } from '@/lib/mockData';
 import type { AdGoal } from '@/types';
@@ -22,8 +22,10 @@ const GOALS: AdGoal[] = ['satis', 'bilinirlik', 'indirim'];
 export function Step1Product({ image, onImage, details, onDetails, onNext }: Step1Props) {
   const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   const readFile = useCallback(
     (file: File) => {
@@ -49,6 +51,66 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
     event.target.value = '';
   }, [readFile]);
 
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let cancelled = false;
+
+    const openCamera = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera kullanılamıyor');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+      } catch {
+        if (!cancelled) {
+          setCameraOpen(false);
+          setError('Kamera erişimi açılamadı, lütfen izin verin veya galeriden yükleyin');
+          inputRef.current?.click();
+        }
+      }
+    };
+
+    void openCamera();
+    return () => {
+      cancelled = true;
+      stopCamera();
+    };
+  }, [cameraOpen, stopCamera]);
+
+  const closeCamera = () => {
+    stopCamera();
+    setCameraOpen(false);
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      if (blob) {
+        readFile(new File([blob], 'product-photo.jpg', { type: 'image/jpeg' }));
+      }
+      closeCamera();
+    }, 'image/jpeg', 0.92);
+  };
+
   const fillSample = (i = 0) => {
     const s = SAMPLE_SCENARIOS[i % SAMPLE_SCENARIOS.length];
     onImage(s.imageUrl);
@@ -66,15 +128,6 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
           id="product-file-input"
           type="file"
           accept="image/*"
-          className="hidden"
-          onChange={handleFileChange}
-        />
-        <input
-          ref={cameraInputRef}
-          id="product-camera-input"
-          type="file"
-          accept="image/*"
-          capture="environment"
           className="hidden"
           onChange={handleFileChange}
         />
@@ -142,7 +195,10 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
               </button>
               <button
                 type="button"
-                onClick={() => cameraInputRef.current?.click()}
+                onClick={() => {
+                  setError(null);
+                  setCameraOpen(true);
+                }}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 transition-all hover:border-indigo-400 hover:bg-indigo-50"
               >
                 <Camera className="h-4 w-4" />
@@ -153,9 +209,14 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
         )}
 
         {error && (
-          <p className="mt-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
-            {error}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-600 ring-1 ring-rose-100">
+            <p>{error}</p>
+            {error.startsWith('Kamera erişimi açılamadı') && (
+              <button type="button" onClick={() => inputRef.current?.click()} className="font-bold text-indigo-700 underline underline-offset-2">
+                Galeriden yükle
+              </button>
+            )}
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -246,6 +307,35 @@ export function Step1Product({ image, onImage, details, onDetails, onNext }: Ste
           </p>
         )}
       </div>
+      {cameraOpen && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          onClick={closeCamera}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="camera-modal-title"
+        >
+          <div className="w-full max-w-xl overflow-hidden rounded-3xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 id="camera-modal-title" className="text-lg font-bold text-slate-900">Ürün Fotoğrafı Çek</h2>
+              <button type="button" onClick={closeCamera} className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100" aria-label="Kapat">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="bg-black">
+              <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] w-full object-cover" />
+            </div>
+            <div className="flex flex-col-reverse gap-3 p-5 sm:flex-row sm:justify-end">
+              <button type="button" onClick={closeCamera} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                Kapat / İptal
+              </button>
+              <button type="button" onClick={capturePhoto} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/25 transition hover:-translate-y-0.5">
+                <Camera className="h-4 w-4" /> Fotoğrafı Çek
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
