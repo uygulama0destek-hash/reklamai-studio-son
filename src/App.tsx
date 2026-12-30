@@ -11,6 +11,7 @@ import { AuthModal } from '@/components/AuthModal';
 import { LibraryModal } from '@/components/LibraryModal';
 import { IbanPaymentModal } from '@/components/IbanPaymentModal';
 import { AdminModal } from '@/components/AdminModal';
+import { InstallAppBanner } from '@/components/InstallAppBanner';
 import { supabase } from '@/lib/supabase';
 
 export default function App() {
@@ -96,6 +97,7 @@ export default function App() {
       {user && <LibraryModal open={libraryOpen} user={user} onClose={() => setLibraryOpen(false)} />}
       {user && paymentPackage && <IbanPaymentModal open={Boolean(paymentPackage)} user={user} packageInfo={paymentPackage} onClose={() => setPaymentPackage(null)} />}
       {user && isAdmin && <AdminModal open={adminOpen} onClose={() => setAdminOpen(false)} />}
+      <InstallAppBanner />
     </div>
   );
 }
