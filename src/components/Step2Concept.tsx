@@ -9,6 +9,8 @@ export interface Step2Selection {
 
 interface Step2Props {
   selection: Step2Selection;
+  customPrompt: string;
+  onCustomPrompt: (value: string) => void;
   onSelect: (v: Step2Selection) => void;
   onBack: () => void;
   onGenerate: () => void;
@@ -18,7 +20,7 @@ interface Step2Props {
 
 const FORMATS: PlatformFormat[] = ['post', 'story', 'banner'];
 
-export function Step2Concept({ selection, onSelect, onBack, onGenerate, canGenerate, hint }: Step2Props) {
+export function Step2Concept({ selection, customPrompt, onCustomPrompt, onSelect, onBack, onGenerate, canGenerate, hint }: Step2Props) {
   return (
     <div className="space-y-8">
       <div>
@@ -92,6 +94,20 @@ export function Step2Concept({ selection, onSelect, onBack, onGenerate, canGener
             );
           })}
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="custom-scene-prompt" className="mb-2 block text-sm font-semibold text-slate-700">
+          Özel Sahne Tarifi (İsteğe Bağlı)
+        </label>
+        <textarea
+          id="custom-scene-prompt"
+          value={customPrompt}
+          onChange={(event) => onCustomPrompt(event.target.value)}
+          rows={3}
+          placeholder="Örn: Masanın yanında taze kruvasan olsun, arka planda sıcak şömine ışığı vursun... (Boş bırakırsanız seçtiğiniz konsepte göre otomatik hazırlanır)"
+          className="w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+        />
       </div>
 
       {hint && (

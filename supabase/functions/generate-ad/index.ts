@@ -75,11 +75,14 @@ async function generateImage(input: {
   imageBase64: string;
   concept: string;
   aspectRatio: string;
+  customPrompt?: string;
 }) {
   const falKey = Deno.env.get('FAL_KEY');
   if (!falKey) throw new Error('Sunucu FAL_KEY secret değeri eksik.');
   const scenePrompt = CONCEPT_PROMPTS[input.concept]
     ?? `Keep the exact product from the image unchanged in identity, label, and shape, place it in a luxury commercial studio setting (${input.concept}), professional lighting, sharp focus, 8k`;
+  const customScene = input.customPrompt?.trim();
+  const prompt = `${scenePrompt}. Compose a polished ${input.aspectRatio} aspect-ratio advertising image.${customScene ? ` Additional user-requested scene details: ${customScene}. Keep the exact product identity, label, and shape unchanged.` : ''}`;
   const response = await fetch('https://fal.run/fal-ai/flux-pro/kontext', {
     method: 'POST',
     headers: {
@@ -87,7 +90,7 @@ async function generateImage(input: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      prompt: `${scenePrompt}. Compose a polished ${input.aspectRatio} aspect-ratio advertising image.`,
+      prompt,
       image_url: input.imageBase64,
       guidance_scale: 3.5,
       num_images: 1,

@@ -36,6 +36,7 @@ export function Studio({ user, credits, onCredits, onOpenAuth }: StudioProps) {
   const [image, setImage] = useState<string | null>(null);
   const [details, setDetails] = useState<ProductDetails>({ name: '', audience: '', goal: 'satis' });
   const [selection, setSelection] = useState<Step2Selection>({ concept: 'minimal', format: 'post' });
+  const [customPrompt, setCustomPrompt] = useState('');
   const [result, setResult] = useState<AdResult | null>(null);
   const [creditHint, setCreditHint] = useState<string | null>(null);
   const [genError, setGenError] = useState<string | null>(null);
@@ -67,6 +68,7 @@ export function Studio({ user, credits, onCredits, onOpenAuth }: StudioProps) {
           goal: details.goal,
           concept: selection.concept,
           aspectRatio: aspectRatios[selection.format],
+          customPrompt,
         },
       });
       if (error) throw error;
@@ -95,12 +97,13 @@ export function Studio({ user, credits, onCredits, onOpenAuth }: StudioProps) {
       setPhase('form');
       setStep(2);
     }
-  }, [credits, details, image, onCredits, selection, user]);
+  }, [credits, customPrompt, details, image, onCredits, selection, user]);
 
   const resetAll = () => {
     setImage(null);
     setDetails({ name: '', audience: '', goal: 'satis' });
     setSelection({ concept: 'minimal', format: 'post' });
+    setCustomPrompt('');
     setResult(null);
     setGenError(null);
     setCreditHint(null);
@@ -131,7 +134,7 @@ export function Studio({ user, credits, onCredits, onOpenAuth }: StudioProps) {
               <StepIndicator current={step} />
               <div className="mt-10">
                 {step === 1 && <Step1Product image={image} onImage={setImage} details={details} onDetails={setDetails} onNext={() => setStep(2)} />}
-                {step === 2 && <Step2Concept selection={selection} onSelect={setSelection} onBack={() => setStep(1)} onGenerate={startGenerating} canGenerate={image !== null} hint={creditHint ?? undefined} />}
+                {step === 2 && <Step2Concept selection={selection} customPrompt={customPrompt} onCustomPrompt={setCustomPrompt} onSelect={setSelection} onBack={() => setStep(1)} onGenerate={startGenerating} canGenerate={image !== null} hint={creditHint ?? undefined} />}
               </div>
             </>
           )}
