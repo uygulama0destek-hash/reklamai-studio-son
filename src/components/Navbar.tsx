@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { Sparkles, Zap, Menu, X, LogOut } from 'lucide-react';
+import { Sparkles, Zap, Menu, X, LogOut, BookOpen, ShieldCheck, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 interface NavbarProps {
   user: User | null;
   credits: number;
+  isAdmin: boolean;
   onOpenAuth: () => void;
+  onOpenLibrary: () => void;
+  onOpenAdmin: () => void;
+  onOpenPayment: () => void;
 }
 
 const LINKS = [
@@ -14,7 +18,7 @@ const LINKS = [
   { href: '#fiyatlandirma', label: 'Fiyatlandırma' },
 ];
 
-export function Navbar({ user, credits, onOpenAuth }: NavbarProps) {
+export function Navbar({ user, credits, isAdmin, onOpenAuth, onOpenLibrary, onOpenAdmin, onOpenPayment }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -29,6 +33,11 @@ export function Navbar({ user, credits, onOpenAuth }: NavbarProps) {
     setOpen(false);
   };
 
+  const openPanel = (callback: () => void) => {
+    setOpen(false);
+    callback();
+  };
+
   return (
     <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${scrolled ? 'border-b border-slate-200/80 bg-white/85 shadow-sm backdrop-blur-xl' : 'bg-transparent'}`}>
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -36,32 +45,38 @@ export function Navbar({ user, credits, onOpenAuth }: NavbarProps) {
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-600/25"><Sparkles className="h-5 w-5 text-white" /></span>
           <span className="text-lg font-extrabold tracking-tight text-slate-900">Reklam<span className="text-indigo-600">AI</span> Studio</span>
         </a>
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-4 lg:flex">
           {LINKS.map((link) => <a key={link.href} href={link.href} className="text-sm font-medium text-slate-600 transition-colors hover:text-indigo-600">{link.label}</a>)}
           {user ? (
             <>
-              <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700"><Zap className="h-4 w-4 fill-amber-400 text-amber-500" />Kredi: {credits} Hak</span>
-              <span className="max-w-40 truncate text-sm text-slate-600" title={user.email ?? ''}>{user.email}</span>
-              <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"><LogOut className="h-4 w-4" />Çıkış Yap</button>
+              <div className="flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 py-1.5 pl-3 pr-1.5 text-sm font-semibold text-indigo-700">
+                <Zap className="mr-1 h-4 w-4 fill-amber-400 text-amber-500" />Kredi: {credits} Hak
+                <button type="button" onClick={onOpenPayment} className="ml-1 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white hover:bg-indigo-700" aria-label="Kredi satın al"><Plus className="h-4 w-4" /></button>
+              </div>
+              <button type="button" onClick={onOpenLibrary} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"><BookOpen className="h-4 w-4" />Kütüphanem</button>
+              {isAdmin && <button type="button" onClick={onOpenAdmin} className="inline-flex items-center gap-1.5 rounded-full bg-violet-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800"><ShieldCheck className="h-4 w-4" />Yönetici Paneli</button>}
+              <span className="max-w-36 truncate text-sm text-slate-600" title={user.email ?? ''}>{user.email}</span>
+              <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"><LogOut className="h-4 w-4" />Çıkış Yap</button>
             </>
-          ) : (
-            <button onClick={onOpenAuth} className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5">Giriş Yap / Kayıt Ol</button>
-          )}
+          ) : <button onClick={onOpenAuth} className="rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5">Giriş Yap / Kayıt Ol</button>}
         </div>
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           {user && <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700"><Zap className="mr-1 inline h-3.5 w-3.5 fill-amber-400 text-amber-500" />{credits} Hak</span>}
           <button onClick={() => setOpen((value) => !value)} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100" aria-label="Menü">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
         </div>
       </nav>
       {open && (
-        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 md:hidden animate-fade-in">
+        <div className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 lg:hidden animate-fade-in">
           {LINKS.map((link) => <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">{link.label}</a>)}
           {user ? (
             <>
               <p className="px-3 py-2 text-sm text-slate-500">{user.email}</p>
-              <button onClick={signOut} className="inline-flex items-center gap-2 px-3 py-2 text-sm font-semibold text-rose-600"><LogOut className="h-4 w-4" />Çıkış Yap</button>
+              <button onClick={() => openPanel(onOpenPayment)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"><Plus className="h-4 w-4" />Kredi satın al</button>
+              <button onClick={() => openPanel(onOpenLibrary)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><BookOpen className="h-4 w-4" />Kütüphanem</button>
+              {isAdmin && <button onClick={() => openPanel(onOpenAdmin)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-violet-700 hover:bg-violet-50"><ShieldCheck className="h-4 w-4" />Yönetici Paneli</button>}
+              <button onClick={signOut} className="inline-flex items-center gap-2 px-3 py-2.5 text-sm font-semibold text-rose-600"><LogOut className="h-4 w-4" />Çıkış Yap</button>
             </>
-          ) : <button onClick={() => { setOpen(false); onOpenAuth(); }} className="px-3 py-2 text-sm font-semibold text-indigo-600">Giriş Yap / Kayıt Ol</button>}
+          ) : <button onClick={() => openPanel(onOpenAuth)} className="px-3 py-2.5 text-sm font-semibold text-indigo-600">Giriş Yap / Kayıt Ol</button>}
         </div>
       )}
     </header>

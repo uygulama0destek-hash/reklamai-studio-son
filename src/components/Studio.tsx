@@ -81,6 +81,21 @@ export function Studio({ user, credits, onCredits, onOpenAuth }: StudioProps) {
       if (creditError) throw new Error(`Kredi bakiyesi güncellenemedi: ${creditError.message}`);
       onCredits(credits - 1);
 
+      const { error: saveError } = await supabase.from('generations').insert({
+        user_id: user.id,
+        product_name: details.name.trim() || 'Ürününüz',
+        concept: conceptLabel(selection.concept),
+        aspect_ratio: aspectRatios[selection.format],
+        image_url: data.imageUrl,
+        headline: data.copy.headline,
+        description: data.copy.description,
+        hashtags: data.copy.hashtags,
+      });
+      if (saveError) {
+        console.error('[ReklamAI] Reklam kütüphaneye kaydedilemedi:', saveError);
+        setGenError('Reklamınız oluşturuldu ancak kütüphaneye kaydedilemedi.');
+      }
+
       setResult({
         ...data.copy,
         imageUrl: data.imageUrl,

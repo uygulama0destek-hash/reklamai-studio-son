@@ -2,6 +2,7 @@ import { Check, Crown, Rocket, Sparkles } from 'lucide-react';
 
 interface PricingProps {
   onChooseFree: () => void;
+  onSelectPackage: (plan: { name: string; price: number; credits: number }) => void;
 }
 
 const PLANS = [
@@ -9,6 +10,8 @@ const PLANS = [
     icon: Sparkles,
     name: 'Başlangıç (Ücretsiz)',
     price: '₺0',
+    amount: 0,
+    creditCount: 3,
     period: '',
     credits: '3 Kredi',
     desc: 'Sistemi ücretsiz test etmek isteyen işletmeler için',
@@ -25,6 +28,8 @@ const PLANS = [
     icon: Rocket,
     name: 'KOBİ',
     price: '₺790',
+    amount: 790,
+    creditCount: 50,
     period: '',
     credits: '50 Kredi',
     desc: 'Reklam başı ~₺15,80 — Stüdyo çekiminden %95 daha ekonomik',
@@ -42,6 +47,8 @@ const PLANS = [
     icon: Crown,
     name: 'Kurumsal',
     price: '₺2.490',
+    amount: 2490,
+    creditCount: 200,
     period: '',
     credits: '200 Kredi',
     desc: 'Reklam başı ~₺12,45 — Ajans ve geniş ürün katalogları için',
@@ -57,7 +64,7 @@ const PLANS = [
   },
 ];
 
-export function Pricing({ onChooseFree }: PricingProps) {
+export function Pricing({ onChooseFree, onSelectPackage }: PricingProps) {
   return (
     <section id="fiyatlandirma" className="bg-white py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -131,7 +138,10 @@ export function Pricing({ onChooseFree }: PricingProps) {
                 ))}
               </ul>
               <button
-                onClick={plan.name === 'Başlangıç (Ücretsiz)' ? onChooseFree : undefined}
+                onClick={() => {
+                  if (plan.amount === 0) onChooseFree();
+                  else onSelectPackage({ name: plan.name, price: plan.amount, credits: plan.creditCount });
+                }}
                 className={`mt-8 w-full rounded-xl py-3 text-sm font-semibold transition-all ${
                   plan.highlight
                     ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/30'
